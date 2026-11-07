@@ -1,0 +1,94 @@
+site:
+  id: workday
+  allowed_host_suffix: myworkdayjobs.com
+  description: Workday-hosted employer career sites
+
+settings:
+  use_ai_fallback: true
+  ai_confidence_threshold: 0.90
+  require_unique_locator: true
+  screenshot_on_review: true
+
+
+field_matching:
+  authoritative_identifiers:
+    phone: phone
+    email: email
+    first_name: first_name
+    last_name: last_name
+    address_line_1: address_line_1
+    address_line_2: address_line_2
+    city: city
+    region: region
+    postal_code: postal_code
+    country: country
+
+# Patterns are matched against the normalized label, placeholder, name, id,
+# autocomplete value and aria-label. Keep patterns specific.
+rules:
+  - profile_key: first_name
+    patterns: ["first name", "given name", "legal first name"]
+  - profile_key: last_name
+    patterns: ["last name", "family name", "surname"]
+  - profile_key: email
+    patterns: ["email", "email address", "e-mail","emailaddress", "emailAddress--emailAddress"]
+  - profile_key: phone
+    patterns: ["phone", "telephone", "mobile number"]
+  - profile_key: address_line_1
+    patterns: ["address line 1", "street address", "address"]
+  - profile_key: address_line_2
+    patterns: ["address line 2", "apartment", "suite", "unit"]
+  - profile_key: city
+    patterns: ["city", "town"]
+  - profile_key: region
+    patterns: ["state", "province", "region"]
+  - profile_key: postal_code
+    patterns: ["postal code", "zip code", "postcode"]
+  - profile_key: country
+    patterns: ["country"]
+  - profile_key: linkedin_url
+    patterns: ["linkedin", "linkedin profile"]
+  - profile_key: website_url
+    patterns: ["personal website", "portfolio website", "website url"]
+    
+
+
+experience_groups:
+
+  work_experience:
+    section_selector: "REPLACE_WITH_WORK_SECTION_SELECTOR"
+    row_selector: "REPLACE_WITH_WORK_ROW_SELECTOR"
+    add_button_name: "Add Another"
+
+    fields:
+      company: "Company"
+      job_title: "Job Title"
+      location: "Location"
+      start_date: "Start Date"
+      end_date: "End Date"
+      description: "Role Description"
+
+  education:
+    section_selector: "REPLACE_WITH_EDUCATION_SECTION_SELECTOR"
+    row_selector: "REPLACE_WITH_EDUCATION_ROW_SELECTOR"
+    add_button_name: "Add Another"
+
+    fields:
+      institution: "School or University"
+      degree: "Degree"
+      field_of_study: "Field of Study"
+      location: "Location"
+      start_date: "Start Date"
+      end_date: "End Date"
+      description: "Description"
+
+  languages:
+    section_selector: "REPLACE_WITH_LANGUAGE_SECTION_SELECTOR"
+    row_selector: "REPLACE_WITH_LANGUAGE_ROW_SELECTOR"
+    add_button_name: "Add Another"
+
+    fields:
+      language: "Language"
+      reading: "Reading"
+      speaking: "Speaking"
+      writing: "Writing"

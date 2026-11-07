@@ -1,0 +1,58 @@
+{
+  "first_name": "first name",
+  "last_name": "surname",
+  "email": "",
+  "phone": "",
+  "address_line_1": "",
+  "address_line_2": "",
+  "city": "",
+  "region": "",
+  "postal_code": "",
+  "country": "Poland",
+  "linkedin_url": "",
+  "website_url": "",
+  "work_experience": [
+    {
+      "company": "Example Company",
+      "job_title": "Software Developer",
+      "location": "Warsaw, Poland",
+      "start_date": "2022-01",
+      "end_date": "2025-06",
+      "currently_working": false,
+      "description": "Developed software applications."
+    },
+    {
+      "company": "Another Company",
+      "job_title": "Junior Developer",
+      "location": "Krakow, Poland",
+      "start_date": "2020-03",
+      "end_date": "2021-12",
+      "currently_working": false,
+      "description": "Worked on backend development."
+    }
+  ],
+  "education": [
+    {
+      "institution": "Example University",
+      "degree": "Master's Degree",
+      "field_of_study": "Computer Science",
+      "location": "Warsaw",
+      "start_date": "2018",
+      "end_date": "2020"
+    }
+  ],
+  "languages": [
+    {
+      "language": "English",
+      "reading": "Fluent",
+      "speaking": "Fluent",
+      "writing": "Fluent"
+    },
+    {
+      "language": "Polish",
+      "reading": "Native",
+      "speaking": "Native",
+      "writing": "Native"
+    }
+  ]
+}
