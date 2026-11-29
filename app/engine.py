@@ -18,6 +18,8 @@ def match_authoritative_identifier(
         field.get("name", ""),
         field.get("id", ""),
         *field.get("labels", []),
+        field.get("placeholder", ""),
+        field.get("aria_label", ""),
     ]
 
     normalized_fields = [
@@ -28,20 +30,31 @@ def match_authoritative_identifier(
 
     matches = []
 
-    for profile_key, keyword in authoritative_identifiers.items():
-        normalized_keyword = normalize_identifier(keyword)
+    for profile_key, rule in authoritative_identifiers.items():
 
-        if any(
-            normalized_keyword in value
-            for value in normalized_fields
-        ):
+        any_keywords = rule.get("any", [])
+        exclude_keywords = rule.get("exclude", [])
+
+        has_match = any(
+            normalize_identifier(keyword) in field_value
+            for keyword in any_keywords
+            for field_value in normalized_fields
+        )
+
+        is_excluded = any(
+            normalize_identifier(keyword) in field_value
+            for keyword in exclude_keywords
+            for field_value in normalized_fields
+        )
+
+        if has_match and not is_excluded:
             matches.append(profile_key)
 
     if len(matches) == 1:
         return matches[0]
 
     if len(matches) > 1:
-        print(
+        debug_print(False,
             f"Ambiguous authoritative identifiers for "
             f"{field.get('field_id')}: {matches}"
         )
@@ -52,10 +65,10 @@ def match_authoritative_identifier(
 def normalized_text(field: dict) -> str:
     parts = (
         field.get("labels", [])
-        # + [field.get("placeholder", ""), field.get("aria_label", ""),
-        #    field.get("name", ""), field.get("id", ""),
-        #    field.get("autocomplete", "")]
-        + [field.get('field_id',"").split("--")[-1]]
+        + [field.get("placeholder", ""), field.get("aria_label", ""),
+           field.get("name", ""), field.get("id", ""),
+           field.get("autocomplete", "")]
+        # + [field.get('field_id',"").split("--")[-1]]
     )
     return " ".join(str(x) for x in parts if x).lower().strip()
 
@@ -78,36 +91,87 @@ def matches_rule(field: dict, keywords: list[str]) -> bool:
         for keyword in keywords
     )
 
-def rule_mappings(fields: list[dict], rules: list[dict], config) -> dict[str, str]:
+
+def is_mapped(mapped: dict, keyword: str):
+    for key, item in mapped.items():
+        if item == keyword:
+            return True
+    return False
+        
+
+
+
+def rule_mappings(fields: list[dict], rules: list[dict], config: dict, matched_flags: list[bool]) -> dict[str, str]:
     mapped = {}
+
+    iterations = 2
+    for _ in range(iterations):
+        for field in fields:
+            if mapped.get(field["field_id"]):
+                continue
+            
+            authoritative = match_authoritative_identifier(
+            field,
+            config.get("field_matching", {}).get(
+                "authoritative_identifiers", {}
+            )
+            )
+            debug_print(False,f"{field=}")
+            debug_print(False,f"{authoritative=}")
+            if authoritative and not is_mapped(mapped, authoritative):
+                mapped[field["field_id"]] = authoritative
+    
 
     for field in fields:
         matches = []
+        if mapped.get(field["field_id"]):
+            continue
 
-        authoritative = match_authoritative_identifier(
-        field,
-        config.get("field_matching", {}).get(
-            "authoritative_identifiers", {}
-        )
-        )
-
-        if authoritative:
-            matches = [authoritative]
-        else:
-            haystack = normalized_text(field)
-            for rule in rules:
-                
-                if any(pattern.lower() in haystack for pattern in rule.get("patterns", [])):
-                    matches.append(rule["profile_key"])
-            # Never choose when rules disagree.
-            print(matches)
-            # if "email" in matches:
-            #     # mapped[field["field_id"]] = matches[index of element containg email]
-        if len(set(matches)) == 1:
+        haystack = normalized_text(field)
+        for rule in rules:
+            
+            if any(pattern.lower() in haystack for pattern in rule.get("patterns", [])):
+                matches.append(rule["profile_key"])
+        # Never choose when rules disagree.
+        # print(matches)
+        if len(set(matches)) == 1 and not is_mapped(mapped, matches[0]):
             mapped[field["field_id"]] = matches[0]
+            
         if len(matches) > 1:
             print(f"Ambiguous field mapping: {field['field_id']} -> {matches}")
             continue
+
+    # for match_index, field in enumerate(fields):
+    #     matches = []
+
+    #     authoritative = match_authoritative_identifier(
+    #     field,
+    #     config.get("field_matching", {}).get(
+    #         "authoritative_identifiers", {}
+    #     )
+    #     )
+
+    #     if authoritative:
+    #         matches = [authoritative]
+    #     else:
+    #         haystack = normalized_text(field)
+    #         for rule in rules:
+                
+    #             if any(pattern.lower() in haystack for pattern in rule.get("patterns", [])):
+    #                 matches.append(rule["profile_key"])
+    #         # Never choose when rules disagree.
+    #         print(matches)
+
+            
+
+    #     if len(set(matches)) == 1:
+    #         mapped[field["field_id"]] = matches[0]
+    #         matched_flags[match_index] = True
+            
+    #     if len(matches) > 1:
+    #         print(f"Ambiguous field mapping: {field['field_id']} -> {matches}")
+    #         continue
+
     return mapped
 
 
@@ -147,6 +211,12 @@ async def locate_field(page: Page, field: dict):
     return None
 
 
+def debug_print(conndition, *args):
+    if conndition:
+        print(args)
+
+
+
 async def fill_one(page: Page, field: dict, value):
     locator = await locate_field(page, field)
     if locator is None:
@@ -154,6 +224,49 @@ async def fill_one(page: Page, field: dict, value):
 
     tag = field.get("tag")
     typ = field.get("type", "")
+    condition = True
+    if tag == "button":
+        debug_print(condition,"button field")
+        debug_print(condition,field)
+        await locator.click()
+        await page.wait_for_timeout(500)
+
+        debug_print(condition,"DROPDOWN OPTIONS:")
+        popup = page.locator(
+        'body > div[data-behavior-click-outside-close="topmost"]'
+        )
+
+        await popup.wait_for(state="visible")
+
+        # Find options only inside this popup's listbox
+        options = popup.locator(
+            'ul[role="listbox"] > li[role="option"]'
+        )
+
+        option = options.filter(has_text=value)
+
+        matching_options = []
+
+        for i in range(await options.count()):
+            item = options.nth(i)
+
+            if (await item.inner_text()).strip() == value:
+                matching_options.append(item)
+
+        if len(matching_options) != 1:
+            return "skipped_option_not_found_or_ambiguous"
+
+        await matching_options[0].click()
+
+
+        for option in options:
+            if await option.is_visible():
+                debug_print(condition,"option ",await option.inner_text())
+
+    aria_label = field.get("aria_label", "")
+
+
+
     if typ in {"hidden", "submit", "button", "reset", "file", "password"}:
         return "skipped_unsupported_or_sensitive"
 
@@ -177,23 +290,35 @@ async def fill_one(page: Page, field: dict, value):
         await locator.fill(str(value))
         return "filled"
 
+
+    # if "selct" in aria_label:
+    #     print("IDENTIFIED SELECT")
+
     return "manual_review_control"
+
 
 
 async def run_current_page(page: Page, profile, config: dict, use_ai: bool = True) -> dict:
     fields = await inspect_fields(page)
+    # print(f"{fields=}")
+    old_fields = fields
     excluded_keywords = config.get(
         "field_matching", {}
     ).get("excluded_keywords", [])
 
+    # print('CHEKC IF CONFIG IS LOADED')
+    # print(f"{excluded_keywords=}")
     fields = [
         field for field in fields
         if not is_excluded_field(field, excluded_keywords)
     ]
+    # print(fields)
+    # assert old_fields != fields
 
-    print(fields)
+    # print(fields)
+    matched = [False for _ in range(len(fields))]
     rules = config.get("rules", [])
-    mappings = rule_mappings(fields, rules, config)
+    mappings = rule_mappings(fields, rules, config, matched)
 
     unresolved = [f for f in fields if f["field_id"] not in mappings]
     ai_results = {}

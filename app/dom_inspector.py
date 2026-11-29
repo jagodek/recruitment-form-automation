@@ -9,7 +9,8 @@ INSPECT_JS = r'''
     'select',
     '[role="combobox"]',
     '[role="radio"]',
-    '[role="checkbox"]'
+    '[role="checkbox"]',
+    'button[aria-haspopup="listbox"]'
   ];
   const nodes = Array.from(document.querySelectorAll(selectors.join(',')));
   return nodes.map((el, index) => {

@@ -12,16 +12,29 @@ settings:
 
 field_matching:
   authoritative_identifiers:
-    phone: phone
-    email: email
-    first_name: first_name
-    last_name: last_name
-    address_line_1: address_line_1
-    address_line_2: address_line_2
-    city: city
-    region: region
-    postal_code: postal_code
-    country: country
+    phone:
+      any:
+        - phone number
+      exclude:
+        - country code
+        - extension
+        - device type
+        - phone type
+    country_phone_code:
+      any:
+        - country phone code
+        - country code
+      exclude: []
+    phone_device_type:
+      any:
+        - phone device type
+        - phone type
+      exclude: []
+    email:
+      any:
+        - email
+        - emailAddress
+      exclude: []
 
 # Patterns are matched against the normalized label, placeholder, name, id,
 # autocomplete value and aria-label. Keep patterns specific.
@@ -34,6 +47,8 @@ rules:
     patterns: ["email", "email address", "e-mail","emailaddress", "emailAddress--emailAddress"]
   - profile_key: phone
     patterns: ["phone", "telephone", "mobile number"]
+  - profile_key: phone_device_type
+    patterns: ["phone device type", "phonetype"]
   - profile_key: address_line_1
     patterns: ["address line 1", "street address", "address"]
   - profile_key: address_line_2
