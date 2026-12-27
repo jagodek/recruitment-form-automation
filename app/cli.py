@@ -9,7 +9,18 @@ from playwright.async_api import async_playwright
 from app.engine import run_current_page
 from app.models import UserProfile
 from app.site_config import load_site_config, validate_workday_url
-from app.workday_experience import run_experience_stage
+from app.workday_experience import run_experience_stage, inspect_experience_dom
+
+async def wait_for_key(prompt: str) -> str:
+    """Advance on any input. On Windows any keypress works (no Enter needed);
+    elsewhere fall back to reading a line."""
+    print(prompt)
+    try:
+        import msvcrt
+        msvcrt.getch()
+        return ""
+    except ImportError:
+        return await asyncio.to_thread(input)
 
 async def main():
     load_dotenv()
@@ -35,8 +46,8 @@ async def main():
         print(f"Opening {args.url}")
         await page.goto(args.url, wait_until="domcontentloaded")
         print("\nIf sign-in, MFA, or a consent prompt is required, complete it manually.")
-        print("The tool will inspect the current page after you press Enter.")
-        await asyncio.to_thread(input, "Press Enter when the application form is visible... ")
+        print("The tool will inspect the current page after any keypress.")
+        await wait_for_key("Press any key when the application form is visible...")
 
         report = await run_current_page(
             page=page,
@@ -53,46 +64,39 @@ async def main():
             "Review the Personal Information page in Chromium."
         )
 
-        answer = await asyncio.to_thread(
-            input,
+        await wait_for_key(
             "\nWhen ready, manually navigate to My Experience "
-            "in the browser and press Enter. Type 'skip' to finish: "
+            "in the browser, then press any key to continue."
         )
 
-        if answer.strip().lower() != "skip":
+        print("\n===== STAGE 2: MY EXPERIENCE =====")
 
-            print("\n===== STAGE 2: MY EXPERIENCE =====")
+        await inspect_experience_dom(page)
 
-            experience_report = await run_experience_stage(
-                page=page,
-                profile=profile,
-                config=config
-            )
+        print()
 
-            print(json.dumps(
-                experience_report,
-                indent=2,
-                ensure_ascii=False
-            ))
+        experience_report = await run_experience_stage(
+            page=page,
+            profile=profile,
+            config=config
+        )
 
-            await page.screenshot(
-                path="artifacts/workday-experience-review.png",
-                full_page=True
-            )
+        print(json.dumps(
+            experience_report,
+            indent=2,
+            ensure_ascii=False
+        ))
+
+        await page.screenshot(
+            path="artifacts/workday-experience-review.png",
+            full_page=True
+        )
 
         print("\nReview the application in Chromium.")
         print("No application submission has been performed.")
-
-        await asyncio.to_thread(
-            input,
-            "Press Enter to close the browser..."
-        )
-
-        await context.close()
-        await browser.close()
-        print("\nThe browser will remain open. Review the form in Chromium.")
         print("This tool will NOT submit, save, or advance the application.")
-        await asyncio.to_thread(input, "Press Enter here to close the browser... ")
+
+        await wait_for_key("\nPress any key to close the browser...")
 
         await context.close()
         await browser.close()

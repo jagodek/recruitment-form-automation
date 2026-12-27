@@ -71,9 +71,9 @@ rules:
 experience_groups:
 
   work_experience:
-    section_selector: "REPLACE_WITH_WORK_SECTION_SELECTOR"
-    row_selector: "REPLACE_WITH_WORK_ROW_SELECTOR"
-    add_button_name: "Add Another"
+    section_selector: "#Work-Experience-section"
+    row_selector: "#Work-Experience-section input"
+    add_button_name: "Add"
 
     fields:
       company: "Company"
@@ -84,9 +84,9 @@ experience_groups:
       description: "Role Description"
 
   education:
-    section_selector: "REPLACE_WITH_EDUCATION_SECTION_SELECTOR"
-    row_selector: "REPLACE_WITH_EDUCATION_ROW_SELECTOR"
-    add_button_name: "Add Another"
+    section_selector: "#Education-section"
+    row_selector: "#Education-section input"
+    add_button_name: "Add"
 
     fields:
       institution: "School or University"
@@ -98,9 +98,9 @@ experience_groups:
       description: "Description"
 
   languages:
-    section_selector: "REPLACE_WITH_LANGUAGE_SECTION_SELECTOR"
-    row_selector: "REPLACE_WITH_LANGUAGE_ROW_SELECTOR"
-    add_button_name: "Add Another"
+    section_selector: "#Languages-section"
+    row_selector: "#Languages-section input"
+    add_button_name: "Add"
 
     fields:
       language: "Language"

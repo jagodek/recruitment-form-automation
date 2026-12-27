@@ -300,7 +300,7 @@ async def fill_one(page: Page, field: dict, value):
 
 async def run_current_page(page: Page, profile, config: dict, use_ai: bool = True) -> dict:
     fields = await inspect_fields(page)
-    # print(f"{fields=}")
+    print(f"{fields=}")
     old_fields = fields
     excluded_keywords = config.get(
         "field_matching", {}

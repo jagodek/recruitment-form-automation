@@ -1,6 +1,38 @@
 from playwright.async_api import Page
 
 
+
+async def inspect_experience_dom(page: Page):
+    """
+    Diagnostic helper: inspect visible Workday sections
+    and their structural attributes.
+    """
+
+    elements = await page.locator(
+        "section, [role='group'], fieldset, "
+        "[data-automation-id]"
+    ).evaluate_all("""
+        elements => elements
+            .filter(el => {
+                const rect = el.getBoundingClientRect();
+                return rect.width > 0 && rect.height > 0;
+            })
+            .map(el => ({
+                tag: el.tagName,
+                id: el.id,
+                role: el.getAttribute("role"),
+                automation_id:
+                    el.getAttribute("data-automation-id"),
+                aria_label:
+                    el.getAttribute("aria-label"),
+                text: el.innerText?.slice(0, 300),
+                class: el.className
+            }))
+    """)
+
+    for element in elements:
+        print(element)
+
 async def get_field(row, label):
     """
     Find a field inside one repeating row.
@@ -108,14 +140,44 @@ async def fill_repeating_group(
             "records": []
         }
 
-    section = page.locator(
-        group_config["section_selector"]
-    )
+    section_selector = group_config["section_selector"]
 
-    if await section.count() != 1:
+    section = page.locator(section_selector)
+
+    section_count = await section.count()
+
+    print("\n========== EXPERIENCE DEBUG ==========")
+    print(f"Group: {group_name}")
+    print(f"Current URL: {page.url}")
+    print(f"Section selector: {section_selector}")
+    print(f"Matching elements: {section_count}")
+
+    if section_count != 1:
+
+        print("\nPage title:")
+        print(await page.title())
+
+        print("\nMatching elements:")
+
+        for i in range(min(section_count, 5)):
+            element = section.nth(i)
+
+            print(
+                f"\nElement {i + 1}:",
+                await element.evaluate(
+                    "(el) => el.outerHTML"
+                )[:3000]
+            )
+
+        print("======================================\n")
+
         raise ValueError(
-            f"{group_name}: section selector must match exactly once"
+            f"{group_name}: section selector matched "
+            f"{section_count} elements"
         )
+
+    print("Section successfully located.")
+    print("======================================\n")
 
     rows = section.locator(
         group_config["row_selector"]
